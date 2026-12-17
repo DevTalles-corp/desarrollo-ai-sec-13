@@ -32,6 +32,8 @@ public class SecurityConfig {
 			.authorizeHttpRequests(authorize -> authorize
 				.requestMatchers(HttpMethod.GET, "/api/v1/equipment", "/api/v1/equipment/{id}")
 				.hasAnyRole("ADMIN", "CUSTOMER")
+				.requestMatchers(HttpMethod.POST, "/api/v1/equipment", "/api/v1/rentals")
+				.hasRole("ADMIN")
 				.anyRequest().authenticated()
 			)
 			.oauth2ResourceServer(resourceServer -> resourceServer

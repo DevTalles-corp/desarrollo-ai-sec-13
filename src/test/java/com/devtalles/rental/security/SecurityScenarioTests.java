@@ -1,6 +1,7 @@
 package com.devtalles.rental.security;
 
 import com.devtalles.rental.TestcontainersConfiguration;
+import com.devtalles.rental.rental.repository.RentalRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,9 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -44,9 +48,13 @@ class SecurityScenarioTests {
 	private static final String MODIFIED_TOKEN = "modified-token";
 	private static final String BEARER_PREFIX = "Bearer ";
 	private static final String AUTHENTICATION_ERROR_MESSAGE = "Se necesita un token válido";
+	private static final String ACCESS_DENIED_ERROR_MESSAGE = "No tiene permiso para esta operación";
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private RentalRepository rentalRepository;
 
 	@MockitoBean
 	private JwtDecoder jwtDecoder;
@@ -106,6 +114,40 @@ class SecurityScenarioTests {
 	}
 
 	@Test
+	@DisplayName("E5: Dar de alta un equipo como administrador responde 201")
+	void creatingEquipmentAsAdminReturns201() throws Exception {
+		createEquipment()
+			.andExpect(status().isCreated())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+			.andExpect(jsonPath("$.id").value(1))
+			.andExpect(jsonPath("$.name").value("Taladro"))
+			.andExpect(jsonPath("$.serial").value("TAL-001"));
+
+		mockMvc.perform(get("/api/v1/equipment").with(adminToken()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(1));
+	}
+
+	@Test
+	@DisplayName("E6: Alquilar un equipo como administrador responde 201")
+	void rentingEquipmentAsAdminReturns201() throws Exception {
+		createEquipment()
+			.andExpect(status().isCreated());
+		LocalDate startDate = LocalDate.now().plusDays(1);
+		LocalDate endDate = startDate.plusDays(2);
+
+		createRental(rentalRequest(1L, startDate, endDate))
+			.andExpect(status().isCreated())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+			.andExpect(jsonPath("$.id").value(1))
+			.andExpect(jsonPath("$.equipmentId").value(1))
+			.andExpect(jsonPath("$.startDate").value(startDate.toString()))
+			.andExpect(jsonPath("$.endDate").value(endDate.toString()));
+
+		assertThat(rentalRepository.count()).isEqualTo(1);
+	}
+
+	@Test
 	@DisplayName("E7: Rechazar un pedido sin token responde 401")
 	void listingEquipmentWithoutTokenReturns401() throws Exception {
 		createEquipment()
@@ -155,11 +197,65 @@ class SecurityScenarioTests {
 		verify(jwtDecoder).decode(MODIFIED_TOKEN);
 	}
 
+	@Test
+	@DisplayName("E10: Rechazar un alta de equipo como cliente responde 403")
+	void creatingEquipmentAsCustomerReturns403() throws Exception {
+		mockMvc.perform(post("/api/v1/equipment")
+			.with(customerToken())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(EQUIPMENT_REQUEST))
+			.andExpect(status().isForbidden())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.status").value(403))
+			.andExpect(jsonPath("$.detail").value(ACCESS_DENIED_ERROR_MESSAGE));
+
+		mockMvc.perform(get("/api/v1/equipment").with(adminToken()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$").isEmpty());
+	}
+
+	@Test
+	@DisplayName("E11: Rechazar un alquiler como cliente responde 403")
+	void rentingEquipmentAsCustomerReturns403() throws Exception {
+		createEquipment()
+			.andExpect(status().isCreated());
+		LocalDate startDate = LocalDate.now().plusDays(1);
+		LocalDate endDate = startDate.plusDays(2);
+
+		mockMvc.perform(post("/api/v1/rentals")
+			.with(customerToken())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(rentalRequest(1L, startDate, endDate)))
+			.andExpect(status().isForbidden())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.status").value(403))
+			.andExpect(jsonPath("$.detail").value(ACCESS_DENIED_ERROR_MESSAGE));
+
+		assertThat(rentalRepository.count()).isZero();
+	}
+
 	private ResultActions createEquipment() throws Exception {
 		return mockMvc.perform(post("/api/v1/equipment")
 			.with(adminToken())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(EQUIPMENT_REQUEST));
+	}
+
+	private ResultActions createRental(String request) throws Exception {
+		return mockMvc.perform(post("/api/v1/rentals")
+			.with(adminToken())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(request));
+	}
+
+	private String rentalRequest(Long equipmentId, LocalDate startDate, LocalDate endDate) {
+		return """
+			{
+				"equipmentId": %d,
+				"startDate": "%s",
+				"endDate": "%s"
+			}
+			""".formatted(equipmentId, startDate, endDate);
 	}
 
 	private JwtRequestPostProcessor adminToken() {

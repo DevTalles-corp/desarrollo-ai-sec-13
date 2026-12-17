@@ -18,3 +18,7 @@ id: security
 ### T2
 - Hizo: Autorizó el listado y la consulta de equipos para ADMIN y CUSTOMER, y agregó los escenarios E1, E2, E3 y E4.
 - Evidencia: `./scripts/verify.sh` terminó en `BUILD SUCCESS`, con 40 tests corridos, 0 fallas y 0 errores.
+
+### T3
+- Hizo: Restringió el alta de equipos y los alquileres a ADMIN, y agregó los escenarios E5, E6, E10 y E11.
+- Evidencia: `./scripts/verify.sh` terminó en `BUILD SUCCESS`, con 44 tests corridos, 0 fallas y 0 errores.

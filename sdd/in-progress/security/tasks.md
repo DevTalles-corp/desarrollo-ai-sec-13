@@ -17,7 +17,7 @@ status: approved
 - Tests: E1, E2, E3, E4 en SecurityScenarioTests
 - Skills: clean-code, testing
 
-### [ ] T3: Restringir el alta de equipos y los alquileres a administradores.
+### [x] T3: Restringir el alta de equipos y los alquileres a administradores.
 - Cubre: E5, E6, E10, E11
 - Tests: E5, E6, E10, E11 en SecurityScenarioTests
 - Skills: clean-code, error-handling, testing
