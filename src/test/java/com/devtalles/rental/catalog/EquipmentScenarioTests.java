@@ -9,11 +9,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -39,6 +44,9 @@ class EquipmentScenarioTests {
 
 	@Autowired
 	private EquipmentRepository equipmentRepository;
+
+	@MockitoBean
+	private JwtDecoder jwtDecoder;
 
 	@Test
 	@DisplayName("E1: Dar de alta un equipo responde 201")
@@ -126,7 +134,8 @@ class EquipmentScenarioTests {
 		createEquipment(secondRequest)
 			.andExpect(status().isCreated());
 
-		mockMvc.perform(get("/api/v1/equipment"))
+		mockMvc.perform(get("/api/v1/equipment")
+			.with(adminToken()))
 			.andExpect(status().isOk())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.length()").value(2))
@@ -145,7 +154,8 @@ class EquipmentScenarioTests {
 	@Test
 	@DisplayName("E4: Listar el catálogo sin equipos responde 200 con una lista vacía")
 	void listingEmptyCatalogReturns200WithEmptyList() throws Exception {
-		mockMvc.perform(get("/api/v1/equipment"))
+		mockMvc.perform(get("/api/v1/equipment")
+			.with(adminToken()))
 			.andExpect(status().isOk())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$").isArray())
@@ -158,7 +168,8 @@ class EquipmentScenarioTests {
 		createEquipment(EQUIPMENT_REQUEST)
 			.andExpect(status().isCreated());
 
-		mockMvc.perform(get("/api/v1/equipment/{id}", 1))
+		mockMvc.perform(get("/api/v1/equipment/{id}", 1)
+			.with(adminToken()))
 			.andExpect(status().isOk())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.id").value(1))
@@ -171,7 +182,8 @@ class EquipmentScenarioTests {
 	@Test
 	@DisplayName("E6: Consultar un equipo inexistente responde 404")
 	void findingMissingEquipmentReturns404() throws Exception {
-		mockMvc.perform(get("/api/v1/equipment/{id}", 99))
+		mockMvc.perform(get("/api/v1/equipment/{id}", 99)
+			.with(adminToken()))
 			.andExpect(status().isNotFound())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
 			.andExpect(jsonPath("$.status").value(404))
@@ -180,7 +192,12 @@ class EquipmentScenarioTests {
 
 	private ResultActions createEquipment(String request) throws Exception {
 		return mockMvc.perform(post("/api/v1/equipment")
+			.with(adminToken())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(request));
+	}
+
+	private JwtRequestPostProcessor adminToken() {
+		return jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 	}
 }

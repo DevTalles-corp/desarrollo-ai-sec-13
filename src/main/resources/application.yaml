@@ -1,6 +1,11 @@
 spring:
   application:
     name: rental
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/toolrent}
   jpa:
     hibernate:
       ddl-auto: validate

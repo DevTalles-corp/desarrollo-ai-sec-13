@@ -9,6 +9,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -16,6 +20,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -47,6 +52,9 @@ class RentalScenarioTests {
 
 	@Autowired
 	private RentalRepository rentalRepository;
+
+	@MockitoBean
+	private JwtDecoder jwtDecoder;
 
 	@Test
 	@DisplayName("E1: Alquilar un equipo del catálogo responde 201")
@@ -193,14 +201,20 @@ class RentalScenarioTests {
 
 	private ResultActions createEquipment(String request) throws Exception {
 		return mockMvc.perform(post("/api/v1/equipment")
+			.with(adminToken())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(request));
 	}
 
 	private ResultActions createRental(String request) throws Exception {
 		return mockMvc.perform(post("/api/v1/rentals")
+			.with(adminToken())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(request));
+	}
+
+	private JwtRequestPostProcessor adminToken() {
+		return jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 	}
 
 	private String rentalRequest(Long equipmentId, LocalDate startDate, LocalDate endDate) {
