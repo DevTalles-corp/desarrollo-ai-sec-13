@@ -20,7 +20,6 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
-      "authorizationEnabled": false,
       "defaultClientScopes": [
         "profile",
         "email",
@@ -32,6 +31,10 @@
     {
       "username": "admin",
       "enabled": true,
+      "firstName": "Admin",
+      "lastName": "ToolRent",
+      "email": "admin@toolrent.com",
+      "emailVerified": true,
       "credentials": [
         {
           "type": "password",
@@ -46,6 +49,10 @@
     {
       "username": "customer",
       "enabled": true,
+      "firstName": "Customer",
+      "lastName": "ToolRent",
+      "email": "customer@toolrent.com",
+      "emailVerified": true,
       "credentials": [
         {
           "type": "password",
